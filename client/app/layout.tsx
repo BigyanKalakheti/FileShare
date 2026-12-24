@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import "./fileshare.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Navbar from "@/components/Navbar";
 import { keywordsForMetaData } from "@/utils/constants";
@@ -11,7 +12,7 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "FileShare",
   description:
-    "FileShare: Swift P2P file sharing and real-time chat. Experience seamless, secure data exchange with our WebRTC-powered Next.js app. Join us for instant messaging and efficient file transfer in a modern, user-friendly environment.",
+    "FileShare: Peer-to-peer file sharing and real-time chat with a responsive WebRTC-powered app.",
   authors: [
     {
       name: "Bigyan Kalakaheti",
@@ -20,11 +21,20 @@ export const metadata: Metadata = {
   ],
   keywords: keywordsForMetaData,
   icons: {
-    icon: "/fastdroplight.png",        // Fix path (remove dot)
-    apple: "/fastdroplight.png",       // Add apple-touch-icon
+    icon: "/fileshare-192.png",
+    apple: "/fileshare-apple.png",
   },
-  manifest: "/manifest.json",          // 👈 Add this
-  themeColor: "#0d1117",                // 👈 Add this
+  manifest: "/manifest.json", // 👈 Add this
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef2f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a101b" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -33,11 +43,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
