@@ -1,50 +1,48 @@
-let chunks:any = [];
-let startTime:any;
-let fileSize;
-let chunkSize = 16000;
-let currentChunk = 0;
-let totalChunks:any;
-let currentProgress = 0;
-let prevProgress = 0;
+let chunks: Uint8Array[] = [];
+let expectedSize: number | null = null;
+let receivedBytes = 0;
+let fileType = "application/octet-stream";
+
+function reset() {
+  chunks = [];
+  expectedSize = null;
+  receivedBytes = 0;
+  fileType = "application/octet-stream";
+}
 
 self.addEventListener("message", (event) => {
-  if (event.data.status === "fileInfo") {
-    fileSize = event.data.fileSize;
-    totalChunks = Math.ceil(fileSize / chunkSize);
-  } else if (event.data === "download") {
-    const blob = new Blob(chunks, { type: "application/octet-stream" });
-    const endTime = performance.now();
-    const elapsedTime = endTime - startTime;
-
-    // Sending both the blob and the elapsed time to the main thread
+  const data = event.data;
+  if (data?.status === "reset") {
+    reset();
+  } else if (data?.status === "fileInfo") {
+    reset();
+    if (!Number.isSafeInteger(data.fileSize) || data.fileSize < 0) {
+      self.postMessage({ error: "Invalid file size" });
+      return;
+    }
+    expectedSize = data.fileSize;
+    fileType = data.fileType || fileType;
+    self.postMessage({ progress: 0 });
+  } else if (data === "download") {
+    if (expectedSize === null || receivedBytes !== expectedSize) {
+      self.postMessage({ error: "File transfer incomplete" });
+    } else {
+      self.postMessage({ blob: new Blob(chunks, { type: fileType }) });
+    }
+    reset();
+  } else if (data instanceof Uint8Array && expectedSize !== null) {
+    if (receivedBytes + data.byteLength > expectedSize) {
+      self.postMessage({ error: "File transfer size mismatch" });
+      reset();
+      return;
+    }
+    chunks.push(data);
+    receivedBytes += data.byteLength;
     self.postMessage({
-      blob: blob,
-      timeTaken: elapsedTime,
+      progress:
+        expectedSize === 0
+          ? 100
+          : Math.floor((receivedBytes * 100) / expectedSize),
     });
-
-    // Reset chunks and currentChunk for future data chunks
-    chunks = [];
-    currentChunk = 0;
-  } else {
-    // If this is the first event, start the timer
-    if (!startTime) {
-      startTime = performance.now();
-    }
-
-    // Append data to the chunks array
-    chunks.push(new Uint8Array(event.data));
-
-    // Calculate progress and send it to the main thread
-    currentChunk++;
-    const progress = (currentChunk / totalChunks) * 100;
-
-    // To reduce the frequency of progress updates, only send updates when there's a significant change
-    const roundedProgress = Math.floor(progress);
-    if (roundedProgress !== prevProgress) {
-      prevProgress = roundedProgress;
-      self.postMessage({
-        progress: prevProgress,
-      });
-    }
   }
 });
